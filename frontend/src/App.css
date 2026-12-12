@@ -153,6 +153,36 @@ textarea,
 textarea {
   resize: vertical;
 }
+.voice-input-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.voice-input-row textarea {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.voice-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 112px;
+}
+.voice-button {
+  white-space: nowrap;
+}
+.voice-note {
+  color: var(--cream);
+  opacity: 0.7;
+  font-size: 0.8rem;
+}
+.voice-output-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 textarea::placeholder,
 .text-input::placeholder {
   color: var(--cream);
@@ -406,6 +436,37 @@ a {
 .card-footer {
   padding-top: 4px;
 }
+.share-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.share-claim-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--cream);
+  font-size: 0.9rem;
+}
+.share-claim-option input {
+  accent-color: var(--gold);
+}
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.share-link {
+  color: var(--gold);
+  overflow-wrap: anywhere;
+}
+.share-error {
+  margin: 0;
+  color: var(--cream);
+  font-size: 0.9rem;
+}
 
 .reports-section {
   display: flex;
@@ -548,4 +609,6 @@ a {
   .tabs { grid-template-columns: repeat(2, 1fr); }
   .header-controls { width: 100%; }
   .page-nav { width: 100%; }
+  .voice-input-row { flex-direction: column; }
+  .voice-controls { min-width: 0; }
 }

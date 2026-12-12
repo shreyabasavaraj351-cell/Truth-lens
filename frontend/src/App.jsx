@@ -7,6 +7,7 @@ import MediaUploadPanel from "./components/MediaUploadPanel";
 import ProfilePage from "./components/ProfilePage";
 import ReportsPage from "./components/ReportsPage";
 import ResultCard from "./components/ResultCard";
+import VoiceInput from "./components/VoiceInput";
 import { TRANSLATIONS } from "./i18n";
 
 const API = import.meta.env.VITE_API || "http://localhost:8000";
@@ -129,6 +130,10 @@ export default function App() {
         setFile(null);
       }
     }
+  }
+
+  function appendVoiceTranscript(transcript) {
+    setText((current) => `${current}${current && !/\s$/.test(current) ? " " : ""}${transcript}`);
   }
 
   function selectMediaFile(chosen) {
@@ -298,13 +303,16 @@ export default function App() {
               <label className="field-label" htmlFor="claim-input">
                 {t.textLabel}
               </label>
-              <textarea
-                id="claim-input"
-                rows={6}
-                placeholder={t.textPlaceholder}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-              />
+              <div className="voice-input-row">
+                <textarea
+                  id="claim-input"
+                  rows={6}
+                  placeholder={t.textPlaceholder}
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                />
+                <VoiceInput uiLang={uiLang} t={t} onTranscript={appendVoiceTranscript} />
+              </div>
               <div className="field-hint">
                 <span>
                   {text.trim().length} {t.charsCount}
@@ -372,9 +380,20 @@ export default function App() {
           <ResultCard
             result={result}
             t={t}
+            uiLang={uiLang}
             onReport={report}
             reporting={reporting}
             reported={reported}
+            apiBase={API}
+            token={authToken}
+            checkType={tab}
+            claimText={
+              tab === "text"
+                ? text.trim()
+                : tab === "link"
+                ? result?.title || urlInput.trim()
+                : caption.trim()
+            }
           />
         </>
       )}

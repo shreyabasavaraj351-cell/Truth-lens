@@ -23,6 +23,7 @@ import db
 import fusion
 import lang_utils
 import media_engine
+import share_routes
 import text_engine
 import url_engine
 import verify
@@ -93,6 +94,7 @@ def _init_db():
 
 _init_db()
 app.include_router(auth_routes.router)
+app.include_router(share_routes.router)
 
 
 def _save_check_history(result: dict, content: str, check_type: str, user: dict | None):

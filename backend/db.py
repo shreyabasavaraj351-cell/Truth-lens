@@ -62,6 +62,7 @@ def init_db(db_path: str | None = None):
                 reasons_json TEXT DEFAULT '[]',
                 sources_json TEXT DEFAULT '[]',
                 include_claim INTEGER DEFAULT 1,
+                delete_token_hash TEXT,
                 is_community INTEGER DEFAULT 0,
                 created_at TEXT
             )
@@ -78,6 +79,7 @@ def init_db(db_path: str | None = None):
             "reasons_json": "ALTER TABLE reports ADD COLUMN reasons_json TEXT DEFAULT '[]'",
             "sources_json": "ALTER TABLE reports ADD COLUMN sources_json TEXT DEFAULT '[]'",
             "include_claim": "ALTER TABLE reports ADD COLUMN include_claim INTEGER DEFAULT 1",
+            "delete_token_hash": "ALTER TABLE reports ADD COLUMN delete_token_hash TEXT",
             "is_community": "ALTER TABLE reports ADD COLUMN is_community INTEGER DEFAULT 0",
             "created_at": "ALTER TABLE reports ADD COLUMN created_at TEXT",
         }
@@ -158,6 +160,7 @@ def save_report(
     reasons: list | None = None,
     sources: list | None = None,
     include_claim: bool = True,
+    delete_token_hash: str | None = None,
     is_community: bool = False,
     db_path: str | None = None,
 ) -> dict:
@@ -180,8 +183,8 @@ def save_report(
             INSERT INTO reports (
                 content, verdict, note, public_id, user_id, check_type,
                 confidence, fake_score, reasons_json, sources_json,
-                include_claim, is_community, created_at
-            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+                include_claim, delete_token_hash, is_community, created_at
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             """,
             (
                 stored_content,
@@ -195,6 +198,7 @@ def save_report(
                 reasons_j,
                 sources_j,
                 1 if include_claim else 0,
+                delete_token_hash,
                 1 if is_community else 0,
                 now,
             ),
@@ -212,6 +216,22 @@ def get_report_by_public_id(public_id: str, db_path: str | None = None) -> dict 
     if not row:
         return None
     return _deserialize_report(row)
+
+
+def get_share_by_public_id(public_id: str, db_path: str | None = None) -> dict | None:
+    with closing(get_conn(db_path)) as c:
+        row = c.execute(
+            "SELECT * FROM reports WHERE public_id=?",
+            (public_id,),
+        ).fetchone()
+    return _deserialize_report(row) if row else None
+
+
+def delete_share_by_public_id(public_id: str, db_path: str | None = None) -> bool:
+    with closing(get_conn(db_path)) as c:
+        cur = c.execute("DELETE FROM reports WHERE public_id=?", (public_id,))
+        c.commit()
+        return cur.rowcount > 0
 
 
 def _deserialize_report(row: sqlite3.Row) -> dict:

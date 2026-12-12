@@ -1,3 +1,6 @@
+import { useEffect, useState } from "react";
+import VoiceOutput from "./VoiceOutput";
+
 const VERDICT_META = {
   Real: { color: "#22c55e", bg: "rgba(34, 197, 94, 0.14)", border: "#16a34a", symbol: "✓" },
   Fake: { color: "#ef4444", bg: "rgba(239, 68, 68, 0.14)", border: "#dc2626", symbol: "✕" },
@@ -28,9 +31,110 @@ export function VerdictBadge({ verdict, t }) {
   );
 }
 
-export default function ResultCard({ result, t, onReport, reporting, reported }) {
+export default function ResultCard({
+  result,
+  t,
+  uiLang,
+  onReport,
+  reporting,
+  reported,
+  apiBase,
+  token,
+  claimText,
+  checkType,
+}) {
+  const [includeClaim, setIncludeClaim] = useState(!["image", "video"].includes(checkType));
+  const [sharing, setSharing] = useState(false);
+  const [share, setShare] = useState(null);
+  const [shareError, setShareError] = useState("");
+
+  useEffect(() => {
+    setIncludeClaim(!["image", "video"].includes(checkType));
+    setShare(null);
+    setShareError("");
+  }, [result, checkType]);
+
   if (!result) return null;
   const verdictStyle = "var(--gold)";
+
+  async function createShare() {
+    setSharing(true);
+    setShareError("");
+    try {
+      const headers = { "Content-Type": "application/json" };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const response = await fetch(`${apiBase}/card`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          verdict: result.verdict,
+          confidence: result.confidence,
+          fake_score: result.fake_score,
+          reasons: result.reasons || [],
+          sources: result.sources || [],
+          check_type: checkType,
+          include_claim: includeClaim,
+          claim_text: includeClaim ? claimText : "",
+          title: includeClaim ? result.title || "" : "",
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.detail || t.shareError);
+      if (!data.public_id || !data.share_url || !data.card_url) {
+        throw new Error(t.shareError);
+      }
+      setShare(data);
+    } catch (error) {
+      setShareError(error.message || t.shareError);
+    } finally {
+      setSharing(false);
+    }
+  }
+
+  async function copyShareLink() {
+    try {
+      await navigator.clipboard.writeText(share.share_url);
+      setShareError("");
+    } catch {
+      setShareError(t.shareCopyError);
+    }
+  }
+
+  async function downloadCard() {
+    try {
+      const response = await fetch(share.card_url);
+      if (!response.ok) throw new Error(t.shareDownloadError);
+      const objectUrl = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = `truthlens-${share.public_id}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      setShareError("");
+    } catch {
+      setShareError(t.shareDownloadError);
+    }
+  }
+
+  async function revokeShare() {
+    try {
+      const headers = { "Content-Type": "application/json" };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const response = await fetch(`${apiBase}/r/${encodeURIComponent(share.public_id)}`, {
+        method: "DELETE",
+        headers,
+        body: JSON.stringify({ delete_token: share.delete_token || "" }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.detail || t.shareError);
+      if (data.deleted !== true) throw new Error(t.shareError);
+      setShare(null);
+    } catch (error) {
+      setShareError(error.message || t.shareError);
+    }
+  }
 
   return (
     <section className="card" aria-live="polite">
@@ -153,7 +257,51 @@ export default function ResultCard({ result, t, onReport, reporting, reported })
         </>
       )}
 
+      <VoiceOutput result={result} uiLang={uiLang} t={t} />
+
       <div className="card-footer">
+        <div className="share-controls">
+          <label className="share-claim-option">
+            <input
+              type="checkbox"
+              checked={includeClaim}
+              disabled={Boolean(share)}
+              onChange={(event) => setIncludeClaim(event.target.checked)}
+            />
+            {t.shareIncludeClaim}
+          </label>
+          {!share ? (
+            <button type="button" className="ghost" onClick={createShare} disabled={sharing}>
+              {sharing ? t.shareCreating : t.shareResult}
+            </button>
+          ) : (
+            <>
+              <a className="share-link" href={share.share_url} target="_blank" rel="noreferrer">
+                {share.share_url}
+              </a>
+              <div className="share-actions">
+                <button type="button" className="ghost" onClick={downloadCard}>
+                  {t.shareDownload}
+                </button>
+                <button type="button" className="ghost" onClick={copyShareLink}>
+                  {t.shareCopy}
+                </button>
+                <a
+                  className="ghost"
+                  href={`https://wa.me/?text=${encodeURIComponent(share.share_url)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {t.shareWhatsApp}
+                </a>
+                <button type="button" className="ghost" onClick={revokeShare}>
+                  {t.shareRevoke}
+                </button>
+              </div>
+            </>
+          )}
+          {shareError && <p className="share-error" role="alert">{shareError}</p>}
+        </div>
         <button
           type="button"
           className="ghost"
