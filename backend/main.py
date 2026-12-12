@@ -11,12 +11,15 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 import claim_verify
+import auth
+import auth_routes
+import db
 import fusion
 import lang_utils
 import media_engine
@@ -43,11 +46,11 @@ app = FastAPI(title="TruthLens API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
 
-DB = "reports.db"
+DB = db.DB_PATH
 DECISIVE_WEIGHT = 1.5  # a confirmed or contradicted claim outweighs writing-style signals
 _rate_buckets: dict[str, deque[float]] = defaultdict(deque)
 
@@ -81,12 +84,31 @@ async def rate_limit_and_log(request: Request, call_next):
 
 
 def _init_db():
+    db.DB_PATH = DB
     with closing(sqlite3.connect(DB)) as c:
         c.execute("CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY, content TEXT, verdict TEXT, note TEXT)")
         c.commit()
+    db.init_db(DB)
 
 
 _init_db()
+app.include_router(auth_routes.router)
+
+
+def _save_check_history(result: dict, content: str, check_type: str, user: dict | None):
+    if not isinstance(user, dict):
+        return
+    db.save_report(
+        content=content,
+        verdict=result["verdict"],
+        user_id=user["id"],
+        check_type=check_type,
+        confidence=result["confidence"],
+        fake_score=result["fake_score"],
+        reasons=result.get("reasons", []),
+        sources=result.get("sources", []),
+        db_path=DB,
+    )
 
 
 class TextIn(BaseModel):
@@ -129,7 +151,7 @@ def health():
 
 
 @app.post("/check-text")
-def check_text(body: TextIn):
+def check_text(body: TextIn, user: dict | None = Depends(auth.get_optional_user)):
     text = body.text.strip()
     if len(text) < 10:
         raise HTTPException(400, "Please enter at least 10 characters")
@@ -147,11 +169,12 @@ def check_text(body: TextIn):
     result["original_text"] = text
     if prep["was_translated"]:
         result["translated_text"] = verify_text
+    _save_check_history(result, text, "text", user)
     return result
 
 
 @app.post("/check-url")
-def check_url(body: UrlIn):
+def check_url(body: UrlIn, user: dict | None = Depends(auth.get_optional_user)):
     try:
         clean_url = url_engine.validate_http_url(body.url)
     except ValueError as e:
@@ -183,11 +206,16 @@ def check_url(body: UrlIn):
     result["detected_lang"] = prep["detected_lang"]
     if prep["was_translated"]:
         result["translated_text"] = verify_title or verify_text[:300]
+    _save_check_history(result, combined, "url", user)
     return result
 
 
 @app.post("/check-media")
-async def check_media(file: UploadFile = File(...), caption: str = Form("", max_length=2000)):
+async def check_media(
+    file: UploadFile = File(...),
+    caption: str = Form("", max_length=2000),
+    user: dict | None = Depends(auth.get_optional_user),
+):
     data = await file.read()
     if not data:
         raise HTTPException(400, "Uploaded file is empty")
@@ -280,14 +308,26 @@ async def check_media(file: UploadFile = File(...), caption: str = Form("", max_
             result["video_fake_frames"] = m["fake_frames"]
             result["video_total_frames"] = m["total_frames"]
             result["video_faces_detected"] = m["faces_detected"]
+    _save_check_history(
+        result,
+        caption.strip() or f"[{kind} upload checked]",
+        kind,
+        user,
+    )
     return result
 
 
 @app.post("/report")
-def report(body: ReportIn):
-    with closing(sqlite3.connect(DB)) as c:
-        c.execute("INSERT INTO reports (content, verdict, note) VALUES (?,?,?)", (body.content.strip()[:2000], body.verdict, body.note.strip()))
-        c.commit()
+def report(body: ReportIn, user: dict | None = Depends(auth.get_optional_user)):
+    db.save_report(
+        content=body.content.strip()[:2000],
+        verdict=body.verdict,
+        note=body.note.strip(),
+        user_id=user["id"] if isinstance(user, dict) else None,
+        check_type="report",
+        is_community=True,
+        db_path=DB,
+    )
     return {"saved": True}
 
 

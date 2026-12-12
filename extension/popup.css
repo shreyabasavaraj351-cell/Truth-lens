@@ -1,10 +1,17 @@
+:root {
+  --black: #111111;
+  --gold: #D4AF37;
+  --cream: #F5F0E6;
+  --charcoal: #292929;
+}
+
 * { box-sizing: border-box; }
 body {
   margin: 0;
   width: 360px;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  background: #0f172a;
-  color: #e2e8f0;
+  background: var(--black);
+  color: var(--cream);
   line-height: 1.45;
 }
 .popup {
@@ -21,15 +28,16 @@ body {
 .header h1 {
   margin: 0;
   font-size: 1.25rem;
-  color: #38bdf8;
+  color: var(--gold);
 }
 .sub {
   font-size: 0.78rem;
-  color: #94a3b8;
+  color: var(--cream);
+  opacity: 0.7;
 }
 .card {
-  background: #1e293b;
-  border: 1px solid #334155;
+  background: var(--charcoal);
+  border: 1px solid var(--gold);
   border-radius: 10px;
   padding: 12px;
   display: flex;
@@ -58,12 +66,12 @@ body {
 .conf {
   font-size: 0.85rem;
   font-weight: 600;
-  color: #cbd5e1;
+  color: var(--cream);
 }
 .bar-track {
   height: 6px;
   border-radius: 999px;
-  background: #0f172a;
+  background: var(--black);
   overflow: hidden;
 }
 .bar-fill { height: 100%; border-radius: 999px; }
@@ -77,17 +85,19 @@ body {
 }
 .target-preview {
   font-size: 0.78rem;
-  color: #94a3b8;
+  color: var(--cream);
+  opacity: 0.7;
   word-break: break-word;
   margin: 0;
 }
 .muted {
   margin: 0;
   font-size: 0.85rem;
-  color: #94a3b8;
+  color: var(--cream);
+  opacity: 0.7;
 }
 .error {
-  color: #fecaca;
+  color: var(--cream);
   font-size: 0.85rem;
   margin: 0;
 }
@@ -100,16 +110,16 @@ body {
 label {
   font-size: 0.8rem;
   font-weight: 600;
-  color: #cbd5e1;
+  color: var(--cream);
 }
 textarea,
 input[type="url"] {
   width: 100%;
   padding: 8px 10px;
   border-radius: 8px;
-  border: 1px solid #334155;
-  background: #1e293b;
-  color: #f8fafc;
+  border: 1px solid var(--gold);
+  background: var(--charcoal);
+  color: var(--cream);
   font-size: 0.86rem;
   font-family: inherit;
 }
@@ -117,27 +127,34 @@ button {
   padding: 9px 12px;
   border: 0;
   border-radius: 8px;
-  background: #0ea5e9;
-  color: #082f49;
+  background: var(--gold);
+  color: var(--black);
   font-weight: 700;
   font-size: 0.88rem;
   cursor: pointer;
 }
+button:not(.ghost):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--gold) 90%, var(--cream));
+}
+button.ghost:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--gold) 8%, transparent);
+}
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 button.ghost {
   background: transparent;
-  color: #e2e8f0;
-  border: 1px solid #475569;
+  color: var(--gold);
+  border: 1px solid var(--gold);
   padding: 8px 10px;
 }
 .settings {
-  border-top: 1px solid #334155;
+  border-top: 1px solid var(--gold);
   padding-top: 8px;
 }
 .settings summary {
   cursor: pointer;
   font-size: 0.84rem;
-  color: #94a3b8;
+  color: var(--cream);
+  opacity: 0.7;
   font-weight: 600;
 }
 .row {
@@ -147,6 +164,18 @@ button.ghost {
 .save-status {
   margin: 0;
   font-size: 0.78rem;
-  color: #38bdf8;
+  color: var(--gold);
   min-height: 16px;
+}
+textarea::placeholder,
+input::placeholder {
+  color: var(--cream);
+  opacity: 0.7;
+}
+button:focus-visible,
+textarea:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }

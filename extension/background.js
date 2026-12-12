@@ -68,7 +68,7 @@ chrome.contextMenus.onClicked.addListener(async (info) => {
       updatedAt: Date.now(),
     },
   });
-  setBadge("...", "#0ea5e9");
+  setBadge("...", "#D4AF37");
 
   if (chrome.action && chrome.action.openPopup) {
     chrome.action.openPopup().catch(() => {});
@@ -92,7 +92,7 @@ chrome.contextMenus.onClicked.addListener(async (info) => {
       },
     });
   } catch (err) {
-    setBadge("ERR", "#dc2626");
+    setBadge("ERR", "#D4AF37");
     await chrome.storage.local.set({
       lastCheck: {
         status: "error",

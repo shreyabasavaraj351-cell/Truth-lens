@@ -9,6 +9,7 @@ AI-powered fake news, link, and deepfake checker built with FastAPI (backend), R
 - **URL article check (`POST /check-url`)**: Extracts page title and main article text (`requests` + `BeautifulSoup`) and runs credibility + claim verification.
 - **Multilingual support**: Detects English, Hindi, and Kannada inputs (`langdetect` + Unicode script checks), translates non-English claims to English for verification while keeping the original text, and includes an **English / हिन्दी / ಕನ್ನಡ** UI switcher.
 - **Community reports (`POST /report`, `GET /reports`)**: Report checked items and view the recent community log in the **Reports** view.
+- **Accounts and history**: Optional registration/login adds a profile and private check history; checking remains available to guests.
 - **Chrome extension (`extension/`)**: Right-click menu **"Check with TruthLens"** for selected text and images, plus popup results and configurable backend URL.
 
 ---
@@ -62,6 +63,13 @@ See [extension/README.md](extension/README.md) to load `truthlens/extension` via
 | `RATE_LIMIT_REQUESTS` | `60` | Per-IP request limit per window (`0` disables rate limiting). |
 | `RATE_LIMIT_WINDOW_SEC` | `60` | Rate limit window duration in seconds. |
 | `LOG_LEVEL` | `INFO` | Python logging level (`DEBUG`, `INFO`, `WARNING`, `ERROR`). |
+| `DATABASE_URL` | `reports.db` | SQLite database path or `sqlite:///` URL; other database engines are not supported. |
+| `ENV` | `development` | Set to `production` when deployed; production refuses the development JWT secret. |
+| `JWT_SECRET` | development-only fallback | JWT signing secret; set a unique strong value in production. |
+| `JWT_EXPIRE_MINUTES` | `120` | Access-token lifetime in minutes. |
+| `ADMIN_EMAIL` | *(empty)* | Email that receives the admin role when registering. |
+| `AUTH_RATE_LIMIT_REQUESTS` | `5` | Register/login attempts allowed per IP during the auth rate-limit window. |
+| `AUTH_RATE_LIMIT_WINDOW_SEC` | `60` | Register/login rate-limit window in seconds. |
 
 Frontend variable (`frontend/.env`):
 - `VITE_API`: Backend base URL (defaults to `http://localhost:8000`).
@@ -95,6 +103,7 @@ Or against a running backend server:
 2. In Render, create a new **Web Service** pointing to your repo, set **Root Directory** to `truthlens/backend`, and choose **Docker** (uses `backend/Dockerfile`).
 3. Set environment variables in Render (`CORS_ORIGINS=https://your-frontend.vercel.app`, `IMAGE_MODEL=Organika/sdxl-detector`, and any optional API keys).
 4. Note: CPU-only free/starter instances with low RAM (512 MB) may not fit PyTorch + Swin + DeBERTa together in memory; choose a plan with ≥2 GB RAM or set `IMAGE_MODEL=none` / lighter models for constrained tiers.
+5. Set `ENV=production` and a unique, strong `JWT_SECRET`. The database currently uses SQLite only; Render's local filesystem is ephemeral and the database is wiped on redeploy. If your Render plan provides a persistent disk mounted at `/var/data`, set `DATABASE_URL=sqlite:////var/data/reports.db`. PostgreSQL connection strings are not supported by this backend yet.
 
 ### Frontend on Vercel
 1. In Vercel, import the repository and set **Root Directory** to `truthlens/frontend`.
@@ -112,3 +121,10 @@ Or against a running backend server:
 - **Optional external APIs**: Fact Check Tools API (`FACTCHECK_API_KEY`) and Reverse Image Search (`GOOGLE_VISION_KEY`) are skipped when keys are absent, and free translation services (`MyMemory` / `GoogleTranslator`) can rate-limit or fail offline.
 - **Video detection scope**: `analyze_video` runs the same still-image detector (`Organika/sdxl-detector`) on up to 8 evenly sampled frames (cropping the largest OpenCV-detected face when found). It does not evaluate temporal motion/lip-sync consistency across frames, and face detection can miss extreme angles or occluded faces (falling back to the full frame).
 - **Single-process SQLite & in-memory rate limiting**: `reports.db` and the per-IP rate limiter are local to a single process and do not share state across multiple workers.
+
+## Privacy
+
+- When you register, TruthLens stores your name, email, password hash, role, and account timestamps. Plain-text passwords are not stored or logged.
+- Signed-in checks and reports may be stored in your private history, including submitted claim text, verdict, reasons, source links, and timestamps. Guest checking does not create account history. Community reports submitted through **Report this** remain visible in the community report list.
+- Uploaded image and video files are analyzed in memory and are not stored. For media checks, history may contain the caption and analysis result, but not the uploaded file.
+- Delete individual or all history from **My History**. Delete your account from **Profile** to remove the account and its associated history and user-linked report records. Guest community reports remain in the community report list.

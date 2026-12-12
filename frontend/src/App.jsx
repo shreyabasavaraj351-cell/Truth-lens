@@ -1,17 +1,31 @@
 import { useEffect, useState } from "react";
+import AuthPage from "./components/AuthPage";
 import CheckTabs from "./components/CheckTabs";
 import Header from "./components/Header";
+import HistoryPage from "./components/HistoryPage";
 import MediaUploadPanel from "./components/MediaUploadPanel";
+import ProfilePage from "./components/ProfilePage";
 import ReportsPage from "./components/ReportsPage";
 import ResultCard from "./components/ResultCard";
 import { TRANSLATIONS } from "./i18n";
 
 const API = import.meta.env.VITE_API || "http://localhost:8000";
 
+function storedToken() {
+  try {
+    return sessionStorage.getItem("truthlens_token") || "";
+  } catch {
+    return "";
+  }
+}
+
 export default function App() {
   const [uiLang, setUiLang] = useState("en");
   const [page, setPage] = useState("check");
   const [tab, setTab] = useState("text");
+  const [authToken, setAuthToken] = useState(storedToken);
+  const [user, setUser] = useState(null);
+  const [authNotice, setAuthNotice] = useState("");
 
   const [text, setText] = useState("");
   const [urlInput, setUrlInput] = useState("");
@@ -27,6 +41,71 @@ export default function App() {
   const [reporting, setReporting] = useState(false);
 
   const t = TRANSLATIONS[uiLang] || TRANSLATIONS.en;
+
+  useEffect(() => {
+    if (!authToken) {
+      setUser(null);
+      return undefined;
+    }
+    let active = true;
+    fetch(`${API}/auth/me`, { headers: { Authorization: `Bearer ${authToken}` } })
+      .then(async (response) => {
+        if (response.status === 401) {
+          sessionStorage.removeItem("truthlens_token");
+          if (active) {
+            setAuthToken("");
+            setUser(null);
+            setAuthNotice(t.sessionExpired);
+          }
+          return null;
+        }
+        if (!response.ok) throw new Error(t.profileRequestFailed);
+        return response.json();
+      })
+      .then((data) => {
+        if (active && data) setUser(data);
+      })
+      .catch(() => {
+        if (active) setAuthNotice(t.errBackend);
+      });
+    return () => {
+      active = false;
+    };
+  }, [authToken]);
+
+  function clearAuth() {
+    sessionStorage.removeItem("truthlens_token");
+    setAuthToken("");
+    setUser(null);
+  }
+
+  function handleLogout() {
+    clearAuth();
+    setAuthNotice("");
+    setPage("check");
+  }
+
+  async function handleAuthenticated(data) {
+    sessionStorage.setItem("truthlens_token", data.access_token);
+    setAuthToken(data.access_token);
+    setUser(data.user);
+    setAuthNotice("");
+    setPage("check");
+  }
+
+  function handleAuthExpired() {
+    clearAuth();
+    setAuthNotice(t.sessionExpired);
+    setPage("login");
+  }
+
+  async function apiFetch(path, options = {}) {
+    const headers = new Headers(options.headers || {});
+    if (authToken) headers.set("Authorization", `Bearer ${authToken}`);
+    const response = await fetch(`${API}${path}`, { ...options, headers });
+    if (response.status === 401 && authToken) handleAuthExpired();
+    return response;
+  }
 
   useEffect(() => {
     if (!file) {
@@ -87,13 +166,13 @@ export default function App() {
         const form = new FormData();
         form.append("file", file);
         form.append("caption", caption.trim());
-        res = await fetch(`${API}/check-media`, { method: "POST", body: form });
+        res = await apiFetch("/check-media", { method: "POST", body: form });
       } else if (tab === "link") {
         const cleanUrl = urlInput.trim();
         if (!cleanUrl.startsWith("http://") && !cleanUrl.startsWith("https://")) {
           throw new Error(t.errInvalidUrl);
         }
-        res = await fetch(`${API}/check-url`, {
+        res = await apiFetch("/check-url", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ url: cleanUrl, lang: uiLang }),
@@ -102,7 +181,7 @@ export default function App() {
         if (text.trim().length < 10) {
           throw new Error(t.errMinText);
         }
-        res = await fetch(`${API}/check-text`, {
+        res = await apiFetch("/check-text", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text: text.trim(), lang: uiLang }),
@@ -128,7 +207,7 @@ export default function App() {
           : tab === "link"
           ? `${result.title ? `${result.title} — ` : ""}${urlInput.trim()}`
           : text.trim();
-      const res = await fetch(`${API}/report`, {
+      const res = await apiFetch("/report", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content, verdict: result.verdict }),
@@ -174,9 +253,36 @@ export default function App() {
         onChangeLang={setUiLang}
         page={page}
         onChangePage={setPage}
+        user={user}
+        onLogout={handleLogout}
       />
 
-      {page === "reports" ? (
+      {authNotice && <div className="error-box" role="status">{authNotice}</div>}
+
+      {page === "login" || page === "register" ? (
+        <AuthPage
+          mode={page}
+          apiBase={API}
+          t={t}
+          onModeChange={setPage}
+          onAuthenticated={handleAuthenticated}
+        />
+      ) : page === "history" ? (
+        <HistoryPage apiBase={API} token={authToken} t={t} onAuthExpired={handleAuthExpired} />
+      ) : page === "profile" ? (
+        <ProfilePage
+          apiBase={API}
+          token={authToken}
+          user={user}
+          t={t}
+          onAuthExpired={handleAuthExpired}
+          onUserUpdated={setUser}
+          onAccountDeleted={() => {
+            handleLogout();
+            setAuthNotice(t.accountDeleted);
+          }}
+        />
+      ) : page === "reports" ? (
         <ReportsPage apiBase={API} t={t} />
       ) : (
         <>

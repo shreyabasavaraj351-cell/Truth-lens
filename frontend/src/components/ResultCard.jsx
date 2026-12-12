@@ -30,7 +30,7 @@ export function VerdictBadge({ verdict, t }) {
 
 export default function ResultCard({ result, t, onReport, reporting, reported }) {
   if (!result) return null;
-  const verdictStyle = VERDICT_META[result.verdict] || VERDICT_META.Uncertain;
+  const verdictStyle = "var(--gold)";
 
   return (
     <section className="card" aria-live="polite">
@@ -52,7 +52,7 @@ export default function ResultCard({ result, t, onReport, reporting, reported })
       >
         <div
           className="conf-bar-fill"
-          style={{ width: `${result.confidence}%`, backgroundColor: verdictStyle.color }}
+          style={{ width: `${result.confidence}%`, backgroundColor: verdictStyle }}
         />
       </div>
 

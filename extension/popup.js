@@ -32,7 +32,7 @@ function renderCheck(state) {
     const r = state.result;
     const cls = r.verdict === "Fake" ? "fake" : r.verdict === "Real" ? "real" : "uncertain";
     const symbol = r.verdict === "Fake" ? "✕" : r.verdict === "Real" ? "✓" : "?";
-    const fillColor = r.verdict === "Fake" ? "#ef4444" : r.verdict === "Real" ? "#22c55e" : "#f59e0b";
+    const fillColor = "var(--gold)";
     const topReasons = (r.reasons || []).slice(0, 4);
 
     const reasonsHtml = topReasons.map((item) => `<li>${escapeHtml(item)}</li>`).join("");

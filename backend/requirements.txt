@@ -13,3 +13,6 @@ numpy
 torch
 transformers
 pytest
+bcrypt
+PyJWT
+httpx

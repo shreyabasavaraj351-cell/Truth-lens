@@ -1,6 +1,6 @@
 import { UI_LANGUAGES } from "../i18n";
 
-export default function Header({ t, uiLang, onChangeLang, page, onChangePage }) {
+export default function Header({ t, uiLang, onChangeLang, page, onChangePage, user, onLogout }) {
   return (
     <header className="hero">
       <div className="hero-top">
@@ -27,6 +27,48 @@ export default function Header({ t, uiLang, onChangeLang, page, onChangePage }) 
             >
               {t.navReports}
             </button>
+            {user ? (
+              <>
+                <button
+                  type="button"
+                  className={`nav-btn ${page === "history" ? "active" : ""}`}
+                  aria-current={page === "history" ? "page" : undefined}
+                  onClick={() => onChangePage("history")}
+                >
+                  {t.navHistory}
+                </button>
+                <button
+                  type="button"
+                  className={`nav-btn ${page === "profile" ? "active" : ""}`}
+                  aria-current={page === "profile" ? "page" : undefined}
+                  onClick={() => onChangePage("profile")}
+                >
+                  {t.navProfile}
+                </button>
+                <button type="button" className="nav-btn" onClick={onLogout}>
+                  {t.navLogout}
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className={`nav-btn ${page === "login" ? "active" : ""}`}
+                  aria-current={page === "login" ? "page" : undefined}
+                  onClick={() => onChangePage("login")}
+                >
+                  {t.navLogin}
+                </button>
+                <button
+                  type="button"
+                  className={`nav-btn ${page === "register" ? "active" : ""}`}
+                  aria-current={page === "register" ? "page" : undefined}
+                  onClick={() => onChangePage("register")}
+                >
+                  {t.navRegister}
+                </button>
+              </>
+            )}
           </nav>
 
           <div className="lang-switcher" role="group" aria-label={t.langLabel}>

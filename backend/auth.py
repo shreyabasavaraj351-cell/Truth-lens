@@ -1,5 +1,6 @@
 """JWT authentication, bcrypt password hashing, and role dependencies."""
 import datetime
+import hashlib
 import os
 import re
 
@@ -40,12 +41,22 @@ def validate_password(password: str) -> str:
 
 
 def hash_password(password: str) -> str:
-    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+    encoded = password.encode("utf-8")
+    if len(encoded) > 72:
+        digest = hashlib.sha256(encoded).digest()
+        return "sha256$" + bcrypt.hashpw(digest, bcrypt.gensalt()).decode("utf-8")
+    return bcrypt.hashpw(encoded, bcrypt.gensalt()).decode("utf-8")
 
 
 def verify_password(password: str, password_hash: str) -> bool:
     try:
-        return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
+        encoded = password.encode("utf-8")
+        if password_hash.startswith("sha256$"):
+            encoded = hashlib.sha256(encoded).digest()
+            password_hash = password_hash.removeprefix("sha256$")
+        elif len(encoded) > 72:
+            return False
+        return bcrypt.checkpw(encoded, password_hash.encode("utf-8"))
     except Exception:
         return False
 
