@@ -1,0 +1,55 @@
+# Python virtual environments & caches
+venv/
+.venv/
+backend/venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Environment files (keep .env.example)
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Local SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+backend/reports.db
+
+# Node / Vite frontend artifacts
+node_modules/
+frontend/node_modules/
+frontend/dist/
+dist/
+
+# Hugging Face / ML model caches & large weights
+.cache/
+huggingface/
+hf_cache/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.h5
+*.onnx
+!backend/models/face_detection_yunet_2023mar.onnx
+
+# Temp files, uploads, logs
+*.tmp
+*.temp
+*.log
+tmp/
+uploads/
+
+# IDE & OS files
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store

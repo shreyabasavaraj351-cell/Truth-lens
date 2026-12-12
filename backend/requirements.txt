@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+python-multipart
+python-dotenv
+requests
+beautifulsoup4
+langdetect
+deep-translator
+pillow
+opencv-python-headless
+numpy
+# Install these only when you plug in real AI models:
+torch
+transformers
+pytest

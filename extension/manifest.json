@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "TruthLens Checker",
+  "version": "0.1.0",
+  "description": "Right-click selected text or images to check them with TruthLens.",
+  "permissions": ["contextMenus", "storage"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "TruthLens"
+  }
+}

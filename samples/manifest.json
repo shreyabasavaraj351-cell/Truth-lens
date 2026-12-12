@@ -1,0 +1,12 @@
+[
+  {"name": "01_fake_message", "type": "text", "file": "01_fake_message.txt", "description": "Sensational fake message"},
+  {"name": "02_wrong_fact", "type": "text", "file": "02_wrong_fact.txt", "description": "Wrong factual claim"},
+  {"name": "03_true_fact", "type": "text", "file": "03_true_fact.txt", "description": "True factual claim"},
+  {"name": "04_real_photo", "type": "image", "file": "04_real_photo.jpg", "description": "Real photo"},
+  {"name": "05_ai_image", "type": "image", "file": "05_ai_image.jpg", "description": "AI-generated image"},
+  {"name": "06_short_video", "type": "video", "file": "06_short_video.mp4", "description": "Short synthetic video"},
+  {"name": "07_news_url", "type": "url", "file": "07_news_url.txt", "description": "Public article URL"},
+  {"name": "08_hindi_text", "type": "text", "file": "08_hindi_text.txt", "description": "Hindi factual claim"},
+  {"name": "09_kannada_text", "type": "text", "file": "09_kannada_text.txt", "description": "Kannada factual claim"},
+  {"name": "10_clickbait_health", "type": "text", "file": "10_clickbait_health.txt", "description": "Sensational health misinformation"}
+]

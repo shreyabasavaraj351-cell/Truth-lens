@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TruthLens</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="header">
+        <h1>TruthLens</h1>
+        <span class="sub">Fact &amp; Deepfake Check</span>
+      </header>
+
+      <section id="result-area" class="card" aria-live="polite">
+        <p class="muted">Right-click any selected text or image on a page and choose <strong>Check with TruthLens</strong>, or paste text below.</p>
+      </section>
+
+      <section class="quick-check">
+        <label for="quick-text">Quick text check</label>
+        <textarea id="quick-text" rows="3" placeholder="Paste a claim (min 10 chars)..."></textarea>
+        <button id="check-btn" type="button">Check Text</button>
+      </section>
+
+      <details class="settings">
+        <summary>Backend settings</summary>
+        <div class="settings-body">
+          <label for="backend-url">Backend URL</label>
+          <div class="row">
+            <input id="backend-url" type="url" placeholder="http://localhost:8000" />
+            <button id="save-url" type="button" class="ghost">Save</button>
+          </div>
+          <p id="save-status" class="save-status" aria-live="polite"></p>
+        </div>
+      </details>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>
